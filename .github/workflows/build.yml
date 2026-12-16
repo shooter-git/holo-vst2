@@ -1,0 +1,74 @@
+name: Build
+
+# The add-on for Windows, macOS and Linux, built from HO[LO] Desk's helper at the commit build.mjs pins,
+# and played through HO[LO] Desk's own hosting code with the test synth on each. A published release
+# gets the downloads.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: linux-x64
+          - runner: windows-2025
+            target: win32-x64
+          - runner: macos-15
+            target: darwin
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - name: X11's headers (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libx11-dev
+      - name: Zig 0.16.0 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\zig.zip"
+          Invoke-WebRequest https://ziglang.org/download/0.16.0/zig-x86_64-windows-0.16.0.zip -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne '68659eb5f1e4eb1437a722f1dd889c5a322c9954607f5edcf337bc3684a75a7e') { throw 'Zig checksum' }
+          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP\zig"
+          "ZIG=$env:RUNNER_TEMP\zig\zig-x86_64-windows-0.16.0\zig.exe" | Out-File -Append $env:GITHUB_ENV
+      - name: HO[LO] Desk at the pinned commit (its helper, its hosting code)
+        shell: bash
+        run: |
+          commit=$(node -e "console.log(require('fs').readFileSync('build.mjs','utf8').match(/HOLO_DESK_COMMIT = '([0-9a-f]+)'/)[1])")
+          git init -q ../holo-desk
+          git -C ../holo-desk remote add origin https://github.com/shooter-git/holo-desk.git
+          git -C ../holo-desk fetch -q --depth 1 origin "$commit"
+          git -C ../holo-desk checkout -q FETCH_HEAD
+          (cd ../holo-desk && pnpm install --frozen-lockfile && node apps/companion/build.mjs)
+      - name: Build
+        shell: bash
+        run: HOLO_DESK=../holo-desk node build.mjs --test ${{ matrix.target }}
+      - name: Play the test synth through HO[LO]'s own hosting code
+        shell: bash
+        run: HOLO_DESK=../holo-desk node test/play.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: holo-vst2-${{ matrix.target }}
+          path: dist/holo-vst2-${{ matrix.target }}.zip
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/holo-vst2-${{ matrix.target }}.zip --clobber

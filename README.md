@@ -12,6 +12,8 @@ carries no VST 2 code.
 
 ## Installing it
 
+It needs HO[LO] Engine 0.23.0 or later (HO[LO] Desk v0.23.0, the first with installed plugins).
+
 1. Download `holo-vst2-<your system>.zip` from the
    [releases](https://github.com/shooter-git/holo-vst2/releases/latest).
 2. Unzip it into a folder of its own inside HO[LO] Engine's add-ons folder:

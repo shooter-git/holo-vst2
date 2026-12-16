@@ -20,7 +20,7 @@ const cache = join(here, '.cache');
 const dist = join(here, 'dist');
 
 /** HO[LO] Desk's commit this module is built from (the helper's sources and its protocol). */
-const HOLO_DESK_COMMIT = 'ab59643d8f5fb0b5eb23cba9a19000a7df9361e0';
+const HOLO_DESK_COMMIT = 'f8ffe6b73451893bbf14eb95665c55fc22fec111';
 /** Xaymar's clean-room VST 2 header (BSD-3-Clause), at a pinned commit, checked against its sha256. */
 const VST2SDK = {
   commit: '339d4f31590bf77c0d0d248e09a380ac6285e069',

@@ -9,7 +9,7 @@
  * test synth (`node build.mjs --test`).
  */
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -67,6 +67,19 @@ const synth = catalog.plugins().find((p: { name: string }) => p.name === 'HO[LO]
 assert.ok(synth, `the test synth wasn't found: ${JSON.stringify(catalog.blocked())}`);
 assert.equal(synth.format, 'vst2');
 console.log(`found: ${synth.name} (${synth.format}:${synth.uid})`);
+
+// a plugin that comes as several files under one name is listed by its files' added words, not the build's
+const named = mkdtempSync(join(tmpdir(), 'holo-vst2-names-'));
+const files = { [`${synth.name} 8out_x64${ext}`]: `${synth.name} 8out`, [`${synth.name}_x64${ext}`]: synth.name };
+for (const file of Object.keys(files)) cpSync(synth.path, join(named, file), { recursive: true });
+const addons2 = mkdtempSync(join(tmpdir(), 'holo-vst2-'));
+mkdirSync(join(addons2, 'vst2'));
+writeFileSync(join(addons2, 'vst2', 'module.json'), JSON.stringify({ format: 'vst2', name: 'VST2', protocol: 1, exe, ext: [ext], folders: [named] }));
+const byFile = new PluginCatalog({ exe: '/nonexistent', file: null, formats: () => findModules([addons2], ['vst3', 'clap', 'au', 'lv2'], () => {}) });
+await byFile.scan();
+for (const [file, name] of Object.entries(files))
+  assert.equal(byFile.plugins().find((p: { path: string }) => p.path === join(named, file))?.name, name, file);
+console.log(`named by their files: ${Object.values(files).join(', ')}`);
 
 const native = loadNative(join(desk, 'apps/companion/native/build', nativeName()));
 const posted: { type: string; key?: string; status?: string; params?: { index: number; name: string }[]; state?: Uint8Array }[] = [];

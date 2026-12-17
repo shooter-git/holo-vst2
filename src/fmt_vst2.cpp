@@ -10,6 +10,7 @@
 // for a plugin without chunks, every parameter's value), set back whole; its window opens into the
 // helper's.
 
+#include <cctype>
 #include <cmath>
 #include <cstring>
 #include <mutex>
@@ -66,6 +67,42 @@ std::string text(const char *s, size_t n) {
   std::string out(s, len);
   while (!out.empty() && (out.back() == ' ' || out.back() == '\t')) out.pop_back();
   return out;
+}
+
+/**
+ * The name to list a plugin by. A plugin that comes as several files under one name (an instrument and
+ * its multi-out or effect versions) is told apart by its file: "Synth 8out" and "Synth FX" rather than
+ * three "Synth"s. That's only when the file's name is the plugin's own with words added, and only words
+ * that aren't about the build ("x64", "64bit", "VST"); a plugin's own name stays otherwise.
+ */
+std::string listedName(const std::string &own, const std::string &path) {
+  std::string base = path;
+  while (!base.empty() && (base.back() == '/' || base.back() == '\\')) base.pop_back();
+  base = base.substr(base.find_last_of("/\\") + 1);
+  size_t dot = base.find_last_of('.');
+  if (dot != std::string::npos && dot > 0) base = base.substr(0, dot);
+  if (own.empty()) return base;
+  if (base.size() <= own.size()) return own;
+  for (size_t i = 0; i < own.size(); i++)
+    if (tolower((unsigned char)base[i]) != tolower((unsigned char)own[i])) return own;
+  static const char *const build[] = {"x64", "x86", "64", "32", "64bit", "32bit", "bit", "win64", "win32", "amd64",
+                                      "arm64", "vst", "vst2", "vsti", "vst64", "universal", "ub"};
+  const std::string rest = base.substr(own.size());
+  const std::string seps = " _-.()[]";
+  std::string added;
+  for (size_t at = 0; at < rest.size();) {
+    size_t end = rest.find_first_of(seps, at);
+    if (end == std::string::npos) end = rest.size();
+    std::string word = rest.substr(at, end - at);
+    std::string low = word;
+    for (char &c : low) c = (char)tolower((unsigned char)c);
+    bool noise = word.empty();
+    for (const char *b : build) noise = noise || low == b;
+    if (!noise) added += (added.empty() ? "" : " ") + word;
+    at = end + 1;
+  }
+  if (added.empty()) return own;
+  return own + (seps.find(rest[0]) != std::string::npos ? " " : "") + added;
 }
 
 std::string hex8(int32_t id) {
@@ -152,10 +189,8 @@ class Vst2Instance final : public Instance {
     desc.format = "vst2";
     desc.uid = shellId ? hex8(fx->unique_id) + ":" + hex8(shellId) : hex8(fx->unique_id);
     desc.name = str(VST_EFFECT_OPCODE_EFFECT_NAME);
-    if (desc.name.empty()) {
-      std::string base = path.substr(path.find_last_of("/\\") + 1);
-      desc.name = base.substr(0, base.find_last_of('.'));
-    }
+    // (a shell's plugins are named by the shell, in Vst2Format::scan)
+    if (!shellId || desc.name.empty()) desc.name = listedName(desc.name, path);
     desc.vendor = str(VST_EFFECT_OPCODE_VENDOR_NAME);
     int32_t v = (int32_t)control(VST_EFFECT_OPCODE_GETVENDORVERSION, 0, 0, nullptr, 0);
     desc.version = v > 0 ? std::to_string(v) : std::to_string(fx->version);

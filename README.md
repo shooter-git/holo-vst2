@@ -35,6 +35,9 @@ the same [helper protocol](https://github.com/shooter-git/holo-desk/blob/main/do
 
 - A scan reads each plugin's name, maker, version, kind, inputs and outputs, editor, and the plugins
   inside a shell.
+- A plugin that comes as several files under one name (an instrument and its multi-out or effect
+  versions) is listed by its file: `Synth 8out` and `Synth FX`, not three `Synth`s. Only words the file
+  adds count, and not ones about the build (`x64`, `64bit`, `VST`); every other plugin keeps its own name.
 - Each block's notes and controllers go to the plugin as MIDI; the song's place (tempo, position, meter,
   cycle) is there when it asks.
 - Its sound is its own chunk (`effGetChunk`), set back whole in a fresh instance; for a plugin without

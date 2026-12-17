@@ -19,6 +19,13 @@ const here = import.meta.dirname;
 const cache = join(here, '.cache');
 const dist = join(here, 'dist');
 
+/** This add-on's version: the release is tagged v<it> (its release job checks), and module.json says it. */
+const VERSION = '0.1.2';
+/**
+ * Where its releases describe themselves (holo-addon.json, attached to each release by its workflow):
+ * HO[LO] Engine 0.24.0 and later check it and keep the add-on up to date. GITHUB_REPOSITORY (CI) names a fork's.
+ */
+const UPDATES = `https://github.com/${process.env.GITHUB_REPOSITORY || 'shooter-git/holo-vst2'}/releases/latest/download/holo-addon.json`;
 /** HO[LO] Desk's commit this module is built from (the helper's sources and its protocol). */
 const HOLO_DESK_COMMIT = '4b88be75d7e2965a3ef30666d5688f5a5c86b35f';
 /** Xaymar's clean-room VST 2 header (BSD-3-Clause), at a pinned commit, checked against its sha256. */
@@ -125,7 +132,7 @@ for (const target of targets) {
   rmSync(built);
   writeFileSync(
     join(out, 'module.json'),
-    `${JSON.stringify({ format: 'vst2', name: 'VST2', protocol: 1, os: m.os, ...(m.arch ? { arch: m.arch } : {}), exe: m.exe, ext: m.ext, folders: m.folders }, null, 2)}\n`,
+    `${JSON.stringify({ format: 'vst2', name: 'VST2', protocol: 1, version: VERSION, updates: UPDATES, os: m.os, ...(m.arch ? { arch: m.arch } : {}), exe: m.exe, ext: m.ext, folders: m.folders }, null, 2)}\n`,
   );
   for (const f of ['README.md', 'LICENSE', 'NOTICE.md']) cpSync(join(here, f), join(out, f));
   if (test) testSynth(target, include);

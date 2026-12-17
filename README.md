@@ -25,6 +25,11 @@ It needs HO[LO] Engine 0.23.0 or later (HO[LO] Desk v0.23.0, the first with inst
 3. Start HO[LO] Engine again. Its log says `Plugin format module: VST2`, and your VST 2 plugins are in
    the studio's lists, marked VST2, after its next look (Settings › Plugins: **Look for new ones**).
 
+It keeps itself up to date with HO[LO] Engine 0.24.0 or later: the Engine checks this repository's latest
+release (its `holo-addon.json`), downloads the zip for its computer, checks it against the release's
+sha256, and moves to it when nothing plays through it, looking at your VST 2 plugins again after. With an
+older Engine, update it by hand: unzip the new download over the add-on's folder and start the Engine again.
+
 It looks in each system's usual VST 2 folders (`module.json` lists them); Settings › Plugins adds more.
 A plugin with both a VST3 and a VST 2 version is listed in both; HO[LO] chooses VST3 first.
 

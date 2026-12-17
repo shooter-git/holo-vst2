@@ -27,7 +27,7 @@ const VERSION = '0.1.2';
  */
 const UPDATES = `https://github.com/${process.env.GITHUB_REPOSITORY || 'shooter-git/holo-vst2'}/releases/latest/download/holo-addon.json`;
 /** HO[LO] Desk's commit this module is built from (the helper's sources and its protocol). */
-const HOLO_DESK_COMMIT = '4b88be75d7e2965a3ef30666d5688f5a5c86b35f';
+const HOLO_DESK_COMMIT = '5a86eb1addd6d98244bd2e9ba01c69ce1a6ffb79';
 /** Xaymar's clean-room VST 2 header (BSD-3-Clause), at a pinned commit, checked against its sha256. */
 const VST2SDK = {
   commit: '339d4f31590bf77c0d0d248e09a380ac6285e069',

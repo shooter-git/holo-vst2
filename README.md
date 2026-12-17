@@ -12,7 +12,7 @@ carries no VST 2 code.
 
 ## Installing it
 
-It needs HO[LO] Engine 0.23.0 or later (HO[LO] Desk v0.23.0, the first with installed plugins). One line
+It needs HO[LO] Engine 0.23.0 or later (HO[LO] Desk v0.23.0, the first with installed plugins); 0.24.0 or later keeps it up to date. One line
 puts it in HO[LO] Engine's add-ons folder, checked against the release's sha256:
 
 - **Windows** (PowerShell): `irm https://github.com/shooter-git/holo-vst2/releases/latest/download/install.ps1 | iex`

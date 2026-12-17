@@ -20,14 +20,14 @@ const cache = join(here, '.cache');
 const dist = join(here, 'dist');
 
 /** This add-on's version: the release is tagged v<it> (its release job checks), and module.json says it. */
-const VERSION = '0.1.2';
+const VERSION = '0.1.3';
 /**
  * Where its releases describe themselves (holo-addon.json, attached to each release by its workflow):
  * HO[LO] Engine 0.24.0 and later check it and keep the add-on up to date. GITHUB_REPOSITORY (CI) names a fork's.
  */
 const UPDATES = `https://github.com/${process.env.GITHUB_REPOSITORY || 'shooter-git/holo-vst2'}/releases/latest/download/holo-addon.json`;
 /** HO[LO] Desk's commit this module is built from (the helper's sources and its protocol). */
-const HOLO_DESK_COMMIT = '5a86eb1addd6d98244bd2e9ba01c69ce1a6ffb79';
+const HOLO_DESK_COMMIT = 'b5241a1031d98f0d6e38e3a9fc881f72151e4c7e';
 /** Xaymar's clean-room VST 2 header (BSD-3-Clause), at a pinned commit, checked against its sha256. */
 const VST2SDK = {
   commit: '339d4f31590bf77c0d0d248e09a380ac6285e069',

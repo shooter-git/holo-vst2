@@ -12,7 +12,16 @@ carries no VST 2 code.
 
 ## Installing it
 
-It needs HO[LO] Engine 0.23.0 or later (HO[LO] Desk v0.23.0, the first with installed plugins).
+It needs HO[LO] Engine 0.23.0 or later (HO[LO] Desk v0.23.0, the first with installed plugins). One line
+puts it in HO[LO] Engine's add-ons folder, checked against the release's sha256:
+
+- **Windows** (PowerShell): `irm https://github.com/shooter-git/holo-vst2/releases/latest/download/install.ps1 | iex`
+- **macOS and Linux** (a terminal): `curl -fsSL https://github.com/shooter-git/holo-vst2/releases/latest/download/install.sh | sh`
+
+Then start HO[LO] Engine again. Its log says `Plugin format module: VST2`, and your VST 2 plugins are in
+the studio's lists, marked VST2, after its next look (Settings › Plugins: **Look for new ones**).
+
+By hand instead:
 
 1. Download `holo-vst2-<your system>.zip` from the
    [releases](https://github.com/shooter-git/holo-vst2/releases/latest).
@@ -22,13 +31,13 @@ It needs HO[LO] Engine 0.23.0 or later (HO[LO] Desk v0.23.0, the first with inst
    - Linux: `~/.config/holo-engine/addons/vst2/`
 
    (or anywhere, with `HOLO_ENGINE_ADDONS` naming the folder that holds it).
-3. Start HO[LO] Engine again. Its log says `Plugin format module: VST2`, and your VST 2 plugins are in
-   the studio's lists, marked VST2, after its next look (Settings › Plugins: **Look for new ones**).
+3. Start HO[LO] Engine again.
 
 It keeps itself up to date with HO[LO] Engine 0.24.0 or later: the Engine checks this repository's latest
 release (its `holo-addon.json`), downloads the zip for its computer, checks it against the release's
 sha256, and moves to it when nothing plays through it, looking at your VST 2 plugins again after. With an
-older Engine, update it by hand: unzip the new download over the add-on's folder and start the Engine again.
+older Engine, run the line above again (or unzip the new download over the add-on's folder) and start the
+Engine again.
 
 It looks in each system's usual VST 2 folders (`module.json` lists them); Settings › Plugins adds more.
 A plugin with both a VST3 and a VST 2 version is listed in both; HO[LO] chooses VST3 first.

@@ -1,6 +1,7 @@
 /**
  * What a release offers HO[LO] Engine, which keeps the add-on up to date with it (HO[LO] Engine 0.24.0 and
- * later): holo-addon.json, each computer's zip with its sha256, and SHA256SUMS for anyone checking by hand.
+ * later): holo-addon.json, each computer's zip with its sha256, and SHA256SUMS for anyone checking by hand
+ * (the one-line installers, installer/, included when they're in the folder).
  * The release workflow runs it once every zip is attached:
  *
  *   node describe.mjs v0.1.2 <folder with the release's zips> [<owner/repo>]
@@ -9,7 +10,7 @@
  * that read the description from latest/ gets that release's zips even if a newer one is out by then.
  */
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [tag, dir, repo = process.env.GITHUB_REPOSITORY || 'shooter-git/holo-vst2'] = process.argv.slice(2);
@@ -31,8 +32,10 @@ for (const [key, name] of Object.entries(ZIPS)) {
   files[key] = { url: `https://github.com/${repo}/releases/download/${tag}/${name}`, sha256: sha256(file), size: readFileSync(file).length };
 }
 writeFileSync(join(dir, 'holo-addon.json'), `${JSON.stringify({ format: 'holo-addon', id: 'vst2', version, protocol: 1, files }, null, 2)}\n`);
+// (the one-line installers too, when they're beside them)
+const installers = ['install.ps1', 'install.sh'].filter((f) => existsSync(join(dir, f)));
 writeFileSync(
   join(dir, 'SHA256SUMS'),
-  [...Object.values(ZIPS), 'holo-addon.json'].map((f) => `${sha256(join(dir, f))}  ${f}\n`).join(''),
+  [...Object.values(ZIPS), 'holo-addon.json', ...installers].map((f) => `${sha256(join(dir, f))}  ${f}\n`).join(''),
 );
 console.log(`holo-addon.json: holo-vst2 ${version}, ${Object.keys(files).length} zips`);

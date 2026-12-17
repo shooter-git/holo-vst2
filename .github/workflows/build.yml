@@ -74,7 +74,7 @@ jobs:
         run: gh release upload "${{ github.event.release.tag_name }}" dist/holo-vst2-${{ matrix.target }}.zip --clobber
 
   # what the release offers HO[LO] Engine, which keeps the add-on up to date with it: holo-addon.json
-  # (each zip's sha256) and SHA256SUMS, once every zip is attached
+  # (each zip's sha256), the one-line installers (installer/) and SHA256SUMS, once every zip is attached
   describe:
     needs: build
     if: github.event_name == 'release'
@@ -91,5 +91,6 @@ jobs:
         run: |
           mkdir release
           gh release download "$TAG" -p 'holo-vst2-*.zip' -D release
+          cp installer/install.ps1 installer/install.sh release/
           node describe.mjs "$TAG" release
-          gh release upload "$TAG" release/holo-addon.json release/SHA256SUMS --clobber
+          gh release upload "$TAG" release/holo-addon.json release/SHA256SUMS release/install.ps1 release/install.sh --clobber

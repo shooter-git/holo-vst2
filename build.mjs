@@ -42,15 +42,31 @@ const host = `${process.platform === 'darwin' ? 'darwin' : process.platform}-${p
 const targets = args.filter((a) => !a.startsWith('--'));
 if (!targets.length) targets.push(process.platform === 'darwin' ? 'darwin' : host);
 
+/** A file the build needs. GitHub now and then can't answer for a minute: it's asked again a few times. */
+async function download(url, tries = 7) {
+  for (let n = 1; ; n++) {
+    let why;
+    try {
+      const res = await fetch(url);
+      if (res.ok) return Buffer.from(await res.arrayBuffer());
+      why = `${res.status}`;
+      if (res.status < 500 && res.status !== 429) n = tries;
+    } catch (err) {
+      why = err.message;
+    }
+    if (n >= tries) throw new Error(`${url}: ${why}`);
+    console.log(`${url}: ${why}; trying again`);
+    await new Promise((done) => setTimeout(done, Math.min(30_000, 2000 * 2 ** (n - 1))));
+  }
+}
+
 async function header() {
   const dir = join(cache, `vst2sdk-${VST2SDK.commit.slice(0, 12)}`);
   for (const [file, sha] of Object.entries(VST2SDK.files)) {
     const to = join(dir, file.split('/').pop());
     if (existsSync(to) && createHash('sha256').update(readFileSync(to)).digest('hex') === sha) continue;
     const url = `https://raw.githubusercontent.com/Xaymar/vst2sdk/${VST2SDK.commit}/${file}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`${url}: ${res.status}`);
-    const bytes = Buffer.from(await res.arrayBuffer());
+    const bytes = await download(url);
     const got = createHash('sha256').update(bytes).digest('hex');
     if (got !== sha) throw new Error(`${file}: checksum ${got}, not the pinned ${sha}`);
     mkdirSync(dir, { recursive: true });

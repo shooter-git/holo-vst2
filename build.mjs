@@ -20,14 +20,14 @@ const cache = join(here, '.cache');
 const dist = join(here, 'dist');
 
 /** This add-on's version: the release is tagged v<it> (its release job checks), and module.json says it. */
-const VERSION = '0.1.3';
+const VERSION = '0.1.4';
 /**
  * Where its releases describe themselves (holo-addon.json, attached to each release by its workflow):
  * HO[LO] Engine 0.24.0 and later check it and keep the add-on up to date. GITHUB_REPOSITORY (CI) names a fork's.
  */
 const UPDATES = `https://github.com/${process.env.GITHUB_REPOSITORY || 'shooter-git/holo-vst2'}/releases/latest/download/holo-addon.json`;
 /** HO[LO] Desk's commit this module is built from (the helper's sources and its protocol). */
-const HOLO_DESK_COMMIT = 'b5241a1031d98f0d6e38e3a9fc881f72151e4c7e';
+const HOLO_DESK_COMMIT = '7ae792dffb2e780d7c70ff0b012e32aad95694c9';
 /** Xaymar's clean-room VST 2 header (BSD-3-Clause), at a pinned commit, checked against its sha256. */
 const VST2SDK = {
   commit: '339d4f31590bf77c0d0d248e09a380ac6285e069',
@@ -42,15 +42,31 @@ const host = `${process.platform === 'darwin' ? 'darwin' : process.platform}-${p
 const targets = args.filter((a) => !a.startsWith('--'));
 if (!targets.length) targets.push(process.platform === 'darwin' ? 'darwin' : host);
 
+/** A file the build needs. GitHub now and then can't answer for a minute: it's asked again a few times. */
+async function download(url, tries = 7) {
+  for (let n = 1; ; n++) {
+    let why;
+    try {
+      const res = await fetch(url);
+      if (res.ok) return Buffer.from(await res.arrayBuffer());
+      why = `${res.status}`;
+      if (res.status < 500 && res.status !== 429) n = tries;
+    } catch (err) {
+      why = err.message;
+    }
+    if (n >= tries) throw new Error(`${url}: ${why}`);
+    console.log(`${url}: ${why}; trying again`);
+    await new Promise((done) => setTimeout(done, Math.min(30_000, 2000 * 2 ** (n - 1))));
+  }
+}
+
 async function header() {
   const dir = join(cache, `vst2sdk-${VST2SDK.commit.slice(0, 12)}`);
   for (const [file, sha] of Object.entries(VST2SDK.files)) {
     const to = join(dir, file.split('/').pop());
     if (existsSync(to) && createHash('sha256').update(readFileSync(to)).digest('hex') === sha) continue;
     const url = `https://raw.githubusercontent.com/Xaymar/vst2sdk/${VST2SDK.commit}/${file}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`${url}: ${res.status}`);
-    const bytes = Buffer.from(await res.arrayBuffer());
+    const bytes = await download(url);
     const got = createHash('sha256').update(bytes).digest('hex');
     if (got !== sha) throw new Error(`${file}: checksum ${got}, not the pinned ${sha}`);
     mkdirSync(dir, { recursive: true });
